@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kamus Samkat</title>
+<link rel="icon" type="image/webp" href="https://tr.rbxcdn.com/180DAY-153fbf607a2fe806ae19354cc00c6318/150/150/Image/Webp/noFilter">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+:root {
+  --bg: #07060d;
+  --surface: #0f0d1a;
+  --surface2: #161424;
+  --border: rgba(255,255,255,0.06);
+  --border-active: rgba(130,100,255,0.5);
+  --text: #e8e4f7;
+  --muted: #6b6680;
+  --accent: #8b5cf6;
+  --accent2: #06b6d4;
+  --accent3: #f472b6;
+  --highlight: #e8ff5a;
+  --glow: rgba(139,92,246,0.15);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Noise texture overlay ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.6;
+}
+
+/* ── Ambient glow blobs ── */
+.blobs {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.28;
+  animation: float 12s ease-in-out infinite;
+}
+.blob-1 { width: 500px; height: 500px; background: #8b5cf6; top: -150px; left: -100px; animation-delay: 0s; }
+.blob-2 { width: 400px; height: 400px; background: #06b6d4; top: -80px; right: -120px; animation-delay: -4s; }
+.blob-3 { width: 350px; height: 350px; background: #f472b6; bottom: 10%; left: 30%; animation-delay: -8s; }
+
+@keyframes float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(20px, -20px) scale(1.05); }
+  66% { transform: translate(-15px, 15px) scale(0.97); }
+}
+
+/* ── Layout ── */
+.wrapper {
+  position: relative;
+  z-index: 1;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 24px 80px;
+}
+
+/* ── Corner Logo ── */
+.corner-logo {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  z-index: 10;
+  transition: transform 0.2s;
+}
+.corner-logo:hover {
+  transform: scale(1.08);
+}
+
+/* ── Header ── */
+header {
+  text-align: center;
+  padding: 48px 0 28px;
+  animation: fadeDown 0.7s ease both;
+}
+
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.logo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(139,92,246,0.12);
+  border: 1px solid rgba(139,92,246,0.3);
+  border-radius: 100px;
+  padding: 6px 16px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: #c4b5fd;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.logo-badge::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: #8b5cf6;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #8b5cf6;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+h1 {
+  font-family: 'DM Sans', sans-serif;
+  font-size: clamp(32px, 5.5vw, 52px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -1.5px;
+  background: linear-gradient(135deg, #fff 0%, #c4b5fd 40%, #818cf8 70%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.tagline {
+  margin-top: 12px;
+  font-size: 14px;
+  font-family: 'DM Sans', sans-serif;
+  letter-spacing: 0;
+}
+
+.tagline-handle {
+  color: #c4b5fd;
+  font-weight: 700;
+  font-family: 'DM Sans', sans-serif;
+  background: rgba(139,92,246,0.15);
+  border: 1px solid rgba(139,92,246,0.3);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.tagline-desc {
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+/* ── Search Panel ── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.02);
+  animation: fadeUp 0.7s 0.1s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Filter Tabs ── */
+.filter-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 18px;
+  background: var(--surface2);
+  border-radius: 14px;
+  padding: 5px;
+}
+
+.tab {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  text-align: center;
+}
+.tab.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(139,92,246,0.4);
+  transform: translateY(-1px);
+}
+.tab:not(.active):hover { color: var(--text); background: rgba(255,255,255,0.05); }
+
+/* ── Input Fields ── */
+.input-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.input-row.two { grid-template-columns: 1fr 1fr; }
+
+.input-wrap {
+  position: relative;
+}
+.input-label {
+  position: absolute;
+  top: -9px;
+  left: 14px;
+  background: var(--surface);
+  padding: 0 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  z-index: 1;
+}
+
+input[type=text] {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input[type=text]:focus {
+  border-color: var(--border-active);
+  box-shadow: 0 0 0 3px rgba(139,92,246,0.12);
+}
+input[type=text]::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+/* ── Stats bar ── */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-family: 'Space Mono', monospace;
+}
+.badge-purple { background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.2); color: #c4b5fd; }
+.badge-cyan { background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.2); color: #67e8f9; }
+.badge-pink { background: rgba(244,114,182,0.1); border: 1px solid rgba(244,114,182,0.2); color: #f9a8d4; }
+
+/* ── Divider ── */
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 20px 0;
+}
+
+/* ── Abjad filter ── */
+.abjad-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.abjad-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.abjad-btn:hover:not(:disabled) {
+  border-color: rgba(139,92,246,0.4);
+  color: var(--text);
+}
+.abjad-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(139,92,246,0.3);
+}
+.abjad-btn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* ── Results ── */
+#results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  min-height: 60px;
+}
+
+.empty-state {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--muted);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+}
+.empty-icon { font-size: 32px; margin-bottom: 12px; }
+
+.item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 18px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text);
+  letter-spacing: 0.2px;
+  position: relative;
+  overflow: hidden;
+  animation: itemIn 0.25s ease both;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+.item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(139,92,246,0.08), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.item:hover {
+  border-color: rgba(139,92,246,0.4);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(139,92,246,0.15);
+}
+.item:hover::before { opacity: 1; }
+
+.item .word-text { position: relative; z-index: 1; }
+.item .word-text .highlight {
+  color: var(--highlight);
+  font-weight: 800;
+  text-shadow: 0 0 12px rgba(232,255,90,0.4);
+}
+
+.item .word-meta {
+  position: relative;
+  z-index: 1;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 6px;
+  letter-spacing: 0;
+}
+
+@keyframes itemIn {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ── Result count ── */
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.result-count {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+.result-count span { color: var(--accent); font-weight: 700; }
+
+.copy-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: rgba(232,255,90,0.08);
+  border: 1px solid rgba(232,255,90,0.25);
+  border-radius: 10px;
+  color: var(--highlight);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.copy-all-btn:hover {
+  background: rgba(232,255,90,0.15);
+  box-shadow: 0 4px 12px rgba(232,255,90,0.15);
+}
+.copy-all-btn.copied {
+  color: #4ade80;
+  border-color: rgba(74,222,128,0.3);
+  background: rgba(74,222,128,0.08);
+}
+
+/* ── Footer ── */
+footer {
+  text-align: center;
+  padding: 32px 0 0;
+  animation: fadeUp 0.7s 0.2s ease both;
+}
+
+.social-links {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.social-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+.social-btn:hover {
+  border-color: rgba(139,92,246,0.4);
+  background: var(--surface2);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(139,92,246,0.15);
+  color: #c4b5fd;
+}
+
+.footer-note {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  color: var(--muted);
+}
+.footer-note a { color: #8b5cf6; text-decoration: none; }
+
+.mode-toggle {
+  display: flex;
+  background: var(--surface2);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.mode-btn {
+  padding: 8px 14px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.mode-btn.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(139,92,246,0.3);
+}
+
+/* ── Anti-Trap ── */
+.trap-spawn-info {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.trap-spawn-info strong { color: var(--highlight); }
+
+.trap-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.trap-card:hover {
+  border-color: rgba(139,92,246,0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(139,92,246,0.15);
+}
+.trap-card.safe {
+  border-color: rgba(74,222,128,0.25);
+}
+.trap-card.safe:hover {
+  border-color: rgba(74,222,128,0.5);
+  box-shadow: 0 8px 24px rgba(74,222,128,0.1);
+}
+.trap-card.danger {
+  border-color: rgba(248,113,113,0.25);
+}
+.trap-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.trap-word {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+.trap-score {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+}
+.score-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+.score-safe { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+.score-warn { background: #facc15; box-shadow: 0 0 6px #facc15; }
+.score-danger { background: #f87171; box-shadow: 0 0 6px #f87171; }
+
+.trap-spawns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.spawn-pill {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  gap: 2px;
+}
+.spawn-pill.ok { background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.2); color: #4ade80; }
+.spawn-pill.warn { background: rgba(250,204,21,0.1); border: 1px solid rgba(250,204,21,0.2); color: #facc15; }
+.spawn-pill.bad { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); color: #f87171; }
+.spawn-count { font-size: 10px; opacity: 0.7; }
+
+.trap-label {
+  display: inline-block;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+.trap-label.best { background: rgba(74,222,128,0.15); color: #4ade80; border: 1px solid rgba(74,222,128,0.3); }
+.trap-label.risky { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.3); }
+
+.trap-manager {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.trap-manager-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  letter-spacing: 0.5px;
+}
+.trap-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.trap-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: rgba(248,113,113,0.1);
+  border: 1px solid rgba(248,113,113,0.25);
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f87171;
+}
+.trap-tag button {
+  background: none;
+  border: none;
+  color: #f87171;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0;
+  line-height: 1;
+  opacity: 0.6;
+}
+.trap-tag button:hover { opacity: 1; }
+.trap-add-row {
+  display: flex;
+  gap: 8px;
+}
+.trap-add-row input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+}
+.trap-add-row input:focus { border-color: rgba(248,113,113,0.4); }
+.trap-add-row button {
+  background: rgba(248,113,113,0.15);
+  border: 1px solid rgba(248,113,113,0.3);
+  border-radius: 10px;
+  color: #f87171;
+  font-size: 18px;
+  font-weight: 700;
+  width: 36px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.trap-add-row button:hover { background: rgba(248,113,113,0.25); }
+
+/* Result box anti-trap */
+.antitrap-result-box {
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 12px;
+  border: 2px solid;
+}
+.antitrap-result-box.safe {
+  background: rgba(74,222,128,0.06);
+  border-color: rgba(74,222,128,0.3);
+}
+.antitrap-result-box.danger {
+  background: rgba(248,113,113,0.06);
+  border-color: rgba(248,113,113,0.3);
+}
+.antitrap-status {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+.antitrap-status.safe { color: #4ade80; }
+.antitrap-status.danger { color: #f87171; }
+.antitrap-detail {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.antitrap-detail .hit {
+  color: #f87171;
+  font-weight: 700;
+}
+.antitrap-detail .spawn-str {
+  color: var(--highlight);
+}
+
+/* ── Responsive ── */
+@media (max-width: 600px) {
+  header { padding: 48px 0 28px; }
+  .panel { padding: 20px; border-radius: 18px; }
+  .input-row.two { grid-template-columns: 1fr; }
+  #results { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+}
+</style>
+</head>
+<body>
+
+<div class="blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<div class="wrapper">
+  <header>
+    <img src="https://tr.rbxcdn.com/180DAY-153fbf607a2fe806ae19354cc00c6318/150/150/Image/Webp/noFilter" alt="Sambung Kata Logo" class="corner-logo">
+    <div class="logo-badge">Sambung Kata Edition</div>
+    <h1>KAMUS SAMBUNG KATA</h1>
+    <p class="tagline"><span class="tagline-handle">@mavisssjoy</span><span class="tagline-desc">· kamus referensi bahasa indonesia</span></p>
+    <div class="social-links" style="margin-top:16px; margin-bottom:0">
+      <a href="https://www.tiktok.com/@mavisssjoy?_r=1&_t=ZS-973MUJ9uZIz" target="_blank" class="social-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.18 8.18 0 004.78 1.52V6.74a4.85 4.85 0 01-1.01-.05z"/></svg>
+        @mavisssjoy
+      </a>
+      <a href="https://www.roblox.com/share?code=6d936908a835984e91044f253133a300&type=Profile&source=ProfileShare&stamp=1780965399258" target="_blank" class="social-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4.679 0L0 19.821 19.821 24 24 4.179zm9.893 13.322l-4.545-1.088 1.087-4.544 4.545 1.087z"/></svg>
+        @mavissjoy
+      </a>
+    </div>
+  </header>
+
+  <div class="panel">
+    <!-- Filter tabs -->
+    <div class="filter-tabs">
+      <button class="tab active" data-mode="awalan">Awalan</button>
+      <button class="tab" data-mode="akhiran">Akhiran</button>
+      <button class="tab" data-mode="keduanya">Awalan + Akhiran</button>
+      <button class="tab" data-mode="antitrap">⚔️ Anti-Trap</button>
+    </div>
+
+    <!-- Input fields -->
+    <div class="input-row" id="inputRow">
+      <div class="input-wrap">
+        <span class="input-label">Awalan</span>
+        <input type="text" id="q-awalan" placeholder="contoh: a, ber, me...">
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="badge badge-purple" id="statTotal">⟳ Memuat...</div>
+      <div class="badge badge-cyan">Database Gabungan</div>
+      <div class="badge badge-pink">Klik kata → KBBI</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Abjad filter (muncul saat ada hasil) -->
+    <div id="abjadBar" style="display:none">
+      <div class="abjad-wrap" id="abjadWrap"></div>
+      <div class="divider" style="margin-top:14px"></div>
+    </div>
+
+    <!-- Anti-Trap Panel -->
+    <div id="antitrapPanel" style="display:none">
+      <div style="display:flex; gap:10px; margin-bottom:16px; align-items:flex-end">
+        <div class="input-wrap" style="flex:1">
+          <span class="input-label">Kata yang kamu dapat</span>
+          <input type="text" id="q-antitrap" placeholder="contoh: duksi, antri...">
+        </div>
+        <div class="mode-toggle">
+          <button class="mode-btn active" data-gamemode="normal" onclick="setGameMode('normal')">Normal</button>
+          <button class="mode-btn" data-gamemode="brutal" onclick="setGameMode('brutal')">Brutal</button>
+        </div>
+      </div>
+
+      <!-- Trap word manager -->
+      <div class="trap-manager">
+        <div class="trap-manager-title">⚠️ Daftar Trap Words</div>
+        <div id="trapTagList" class="trap-tag-list"></div>
+        <div class="trap-add-row">
+          <input type="text" id="q-addtrap" placeholder="Tambah trap word...">
+          <button onclick="addTrapWord()">+</button>
+        </div>
+      </div>
+
+      <div id="antitrap-results">
+        <div class="empty-state">
+          <div class="empty-icon">⚔️</div>
+          Ketik kata yang kamu dapat untuk cari counter aman...
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="result-header" id="resultHeader" style="display:none">
+      <div class="result-count">Ditemukan <span id="resultCount">0</span> kata</div>
+      <button class="copy-all-btn" id="copyAllBtn" onclick="copyAll()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Salin Semua
+      </button>
+    </div>
+    <div id="results">
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        Mulai ketik untuk mencari kata...
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p class="footer-note">Klik kata untuk membuka di <a href="https://kbbi.kemendikdasmen.go.id" target="_blank">KBBI Online</a></p>
+  </footer>
+</div>
+
+<script>
+const CSV_URL = 'https://raw.githubusercontent.com/aryakdaniswara/kbbi-v6-full-csv/main/kbbi_v6.1.0_full.csv';
+const JSON_URL = './sambung_kata_database.json';
+
+let words = [];
+let mode = 'awalan';
+let activeAbjad = null;
+let currentFound = [];
+
+// Load data
+async function loadData() {
+  let csvWords = [], jsonWords = [];
+  try {
+    const csvData = await new Promise(resolve => {
+      Papa.parse(CSV_URL, {
+        download: true, header: true, skipEmptyLines: true,
+        complete: r => resolve(r.data),
+        error: () => resolve([])
+      });
+    });
+    if (csvData.length) {
+      const c = Object.keys(csvData[0] || {})[0];
+      csvWords = csvData.map(r => String(r[c] || '').trim()).filter(Boolean);
+    }
+  } catch(e) {}
+
+  try {
+    const r = await fetch(JSON_URL);
+    jsonWords = await r.json();
+  } catch(e) {}
+
+  words = [...new Set([
+    ...csvWords,
+    ...(jsonWords || []).map(v => String(v).trim())
+  ])].filter(w => Boolean(w) && !w.includes(' ')).sort((a, b) => a.localeCompare(b, 'id'));
+
+  // Build prefix index untuk anti-trap (2-5 huruf)
+  buildPrefixIndex();
+
+  document.getElementById('statTotal').textContent =
+    '📚 ' + words.length.toLocaleString('id-ID') + ' kosakata';
+}
+
+loadData();
+
+// Tab switching
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    mode = tab.dataset.mode;
+
+    const antitrapPanel = document.getElementById('antitrapPanel');
+    const inputRow = document.getElementById('inputRow');
+    const statsEl = document.querySelector('.stats');
+    const abjadBar = document.getElementById('abjadBar');
+
+    if (mode === 'antitrap') {
+      antitrapPanel.style.display = 'block';
+      inputRow.style.display = 'none';
+      statsEl.style.display = 'none';
+      abjadBar.style.display = 'none';
+      document.getElementById('resultHeader').style.display = 'none';
+      document.getElementById('results').innerHTML = '';
+      activeAbjad = null;
+      renderTrapTags();
+      const inp = document.getElementById('q-antitrap');
+      inp.addEventListener('input', doAntiTrap);
+      return;
+    }
+
+    antitrapPanel.style.display = 'none';
+    inputRow.style.display = '';
+    statsEl.style.display = '';
+
+    if (mode === 'keduanya') {
+      inputRow.className = 'input-row two';
+      inputRow.innerHTML = `
+        <div class="input-wrap">
+          <span class="input-label">Awalan</span>
+          <input type="text" id="q-awalan" placeholder="contoh: a, ber...">
+        </div>
+        <div class="input-wrap">
+          <span class="input-label">Akhiran</span>
+          <input type="text" id="q-akhiran" placeholder="contoh: an, kan...">
+        </div>
+      `;
+    } else {
+      inputRow.className = 'input-row';
+      const label = mode === 'awalan' ? 'Awalan' : 'Akhiran';
+      const id = mode === 'awalan' ? 'q-awalan' : 'q-akhiran';
+      const placeholder = mode === 'awalan' ? 'contoh: a, ber, me...' : 'contoh: an, kan, nya...';
+      inputRow.innerHTML = `
+        <div class="input-wrap">
+          <span class="input-label">${label}</span>
+          <input type="text" id="${id}" placeholder="${placeholder}">
+        </div>
+      `;
+    }
+
+    attachInputListeners();
+    activeAbjad = null;
+    clearResults();
+  });
+});
+
+function attachInputListeners() {
+  const inputs = document.querySelectorAll('#inputRow input');
+  inputs.forEach(inp => inp.addEventListener('input', doSearch));
+}
+
+function doSearch() {
+  const awal = (document.getElementById('q-awalan')?.value || '').toLowerCase().trim();
+  const akhir = (document.getElementById('q-akhiran')?.value || '').toLowerCase().trim();
+
+  const resultsEl = document.getElementById('results');
+  const headerEl = document.getElementById('resultHeader');
+  const abjadBar = document.getElementById('abjadBar');
+
+  if (!awal && !akhir) {
+    clearResults();
+    return;
+  }
+
+  let found = words;
+
+  if (mode === 'awalan' && awal) {
+    found = found.filter(w => w.toLowerCase().startsWith(awal));
+  } else if (mode === 'akhiran' && akhir) {
+    found = found.filter(w => w.toLowerCase().endsWith(akhir));
+  } else if (mode === 'keduanya') {
+    if (awal) found = found.filter(w => w.toLowerCase().startsWith(awal));
+    if (akhir) found = found.filter(w => w.toLowerCase().endsWith(akhir));
+  }
+
+  // Build abjad bar - hanya di mode akhiran
+  const showAbjad = mode === 'akhiran';
+  if (showAbjad) {
+    const availableLetters = new Set(found.map(w => w[0].toUpperCase()));
+    renderAbjad(availableLetters);
+    abjadBar.style.display = found.length ? 'block' : 'none';
+  } else {
+    abjadBar.style.display = 'none';
+    activeAbjad = null;
+  }
+
+  // Filter by active abjad
+  if (activeAbjad) {
+    found = found.filter(w => w[0].toUpperCase() === activeAbjad);
+  }
+
+  const displayCount = found.length;
+  currentFound = found;
+  found = found.slice(0, 200);
+
+  document.getElementById('resultCount').textContent = displayCount;
+  headerEl.style.display = displayCount ? 'flex' : 'none';
+
+  if (!displayCount) {
+    resultsEl.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">😶</div>
+        Kata tidak ditemukan
+      </div>`;
+    return;
+  }
+
+  function highlightWord(word, awal, akhir) {
+    const wl = word.toLowerCase();
+    if (mode === 'awalan' && awal && wl.startsWith(awal)) {
+      return `<span class="highlight">${word.slice(0, awal.length)}</span>${word.slice(awal.length)}`;
+    } else if (mode === 'akhiran' && akhir && wl.endsWith(akhir)) {
+      const start = word.length - akhir.length;
+      return `${word.slice(0, start)}<span class="highlight">${word.slice(start)}</span>`;
+    } else if (mode === 'keduanya') {
+      let result = word;
+      if (awal && wl.startsWith(awal) && akhir && wl.endsWith(akhir) && awal.length + akhir.length <= word.length) {
+        const mid = word.slice(awal.length, word.length - akhir.length);
+        result = `<span class="highlight">${word.slice(0, awal.length)}</span>${mid}<span class="highlight">${word.slice(word.length - akhir.length)}</span>`;
+      } else if (awal && wl.startsWith(awal)) {
+        result = `<span class="highlight">${word.slice(0, awal.length)}</span>${word.slice(awal.length)}`;
+      } else if (akhir && wl.endsWith(akhir)) {
+        const start = word.length - akhir.length;
+        result = `${word.slice(0, start)}<span class="highlight">${word.slice(start)}</span>`;
+      }
+      return result;
+    }
+    return word;
+  }
+
+  resultsEl.innerHTML = '';
+  found.forEach((w, i) => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.style.animationDelay = (i * 15) + 'ms';
+
+    const firstChar = w[0].toUpperCase();
+    const lastChar = w[w.length - 1].toUpperCase();
+
+    d.innerHTML = `
+      <div class="word-text">${highlightWord(w, awal, akhir)}</div>
+      <div class="word-meta">${firstChar}···${lastChar} · ${w.length} huruf</div>
+    `;
+    d.onclick = () => window.open(
+      'https://kbbi.kemendikdasmen.go.id/entri/' + encodeURIComponent(w), '_blank'
+    );
+    resultsEl.appendChild(d);
+  });
+}
+
+function renderAbjad(availableLetters) {
+  const wrap = document.getElementById('abjadWrap');
+  const allLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  wrap.innerHTML = '';
+  allLetters.forEach(letter => {
+    const btn = document.createElement('button');
+    btn.className = 'abjad-btn' + (activeAbjad === letter ? ' active' : '');
+    btn.textContent = letter;
+    if (!availableLetters.has(letter)) {
+      btn.disabled = true;
+    } else {
+      btn.onclick = () => {
+        activeAbjad = activeAbjad === letter ? null : letter;
+        doSearch();
+      };
+    }
+    wrap.appendChild(btn);
+  });
+}
+
+function clearResults() {
+  document.getElementById('results').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">🔍</div>
+      Mulai ketik untuk mencari kata...
+    </div>`;
+  document.getElementById('resultHeader').style.display = 'none';
+  document.getElementById('abjadBar').style.display = 'none';
+  activeAbjad = null;
+}
+
+// ── Anti-Trap Logic ──
+const DEFAULT_TRAPS = ['inggi','iran','aksis','alah','lahan','likan','ns','wati'];
+let trapWords = [...DEFAULT_TRAPS];
+let gameMode = 'normal';
+
+// Index: prefix (2-5 huruf) → array of words
+const prefixIndex = {};
+
+function buildPrefixIndex() {
+  words.forEach(w => {
+    const wl = w.toLowerCase();
+    for (let i = 2; i <= Math.min(5, wl.length); i++) {
+      const prefix = wl.slice(0, i);
+      if (!prefixIndex[prefix]) prefixIndex[prefix] = [];
+      prefixIndex[prefix].push(wl);
+    }
+  });
+}
+
+function isTriggerTrap(word, mode) {
+  const maxSpawn = mode === 'normal' ? 3 : 5;
+  for (let i = 2; i <= Math.min(maxSpawn, word.length); i++) {
+    const spawn = word.slice(-i).toLowerCase();
+    const candidates = prefixIndex[spawn] || [];
+    for (const trap of trapWords) {
+      if (candidates.some(w => w.includes(trap.toLowerCase()))) {
+        return { dangerous: true, spawn, trap };
+      }
+    }
+  }
+  return { dangerous: false };
+}
+
+function renderTrapTags() {
+  const list = document.getElementById('trapTagList');
+  if (!list) return;
+  list.innerHTML = trapWords.map((t, i) => `
+    <div class="trap-tag">${t}<button onclick="removeTrapWord(${i})">×</button></div>
+  `).join('');
+}
+
+function addTrapWord() {
+  const inp = document.getElementById('q-addtrap');
+  const val = inp.value.trim().toLowerCase();
+  if (val && !trapWords.includes(val)) {
+    trapWords.push(val);
+    renderTrapTags();
+    inp.value = '';
+    doAntiTrap();
+  }
+}
+
+function removeTrapWord(idx) {
+  trapWords.splice(idx, 1);
+  renderTrapTags();
+  doAntiTrap();
+}
+
+function setGameMode(m) {
+  gameMode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.gamemode === m));
+  doAntiTrap();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement?.id === 'q-addtrap') addTrapWord();
+});
+
+function doAntiTrap() {
+  const input = document.getElementById('q-antitrap')?.value.toLowerCase().trim();
+  const container = document.getElementById('antitrap-results');
+  if (!container) return;
+
+  if (!input || input.length < 2) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚔️</div>Ketik kata yang kamu dapat...</div>`;
+    return;
+  }
+
+  const maxSpawn = gameMode === 'normal' ? 3 : 5;
+  const spawns = [];
+  for (let i = 2; i <= Math.min(maxSpawn, input.length); i++) {
+    spawns.push(input.slice(-i).toLowerCase());
+  }
+
+  if (!spawns.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚔️</div>Ketik minimal 2 huruf...</div>`;
+    return;
+  }
+
+  const counters = words.filter(w => spawns.some(s => w.toLowerCase().startsWith(s)));
+
+  if (!counters.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">😶</div>Tidak ada counter untuk "${input}"</div>`;
+    return;
+  }
+
+  const safe = [], unsafe = [];
+  counters.forEach(w => {
+    const check = isTriggerTrap(w, gameMode);
+    if (check.dangerous) unsafe.push(w);
+    else safe.push(w);
+  });
+
+  const spawnInfo = spawns.map(s => `<span class="spawn-str">${s}</span>`).join(' · ');
+  let html = `
+    <div class="trap-spawn-info">
+      Spawn [${gameMode}]: ${spawnInfo}<br>
+      <span style="color:#4ade80">✓ ${safe.length} aman</span> · <span style="color:#f87171">✗ ${unsafe.length} disembunyikan</span>
+    </div>`;
+
+  if (!safe.length) {
+    html += `<div class="antitrap-result-box danger">
+      <div class="antitrap-status danger">⚠ SEMUA COUNTER BERBAHAYA</div>
+      <div class="antitrap-detail">Semua counter bisa trigger trap. Coba mode Normal jika sedang di Brutal.</div>
+    </div>`;
+    container.innerHTML = html;
+    return;
+  }
+
+  html += `<div id="safe-results" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:4px"></div>`;
+  container.innerHTML = html;
+
+  const grid = document.getElementById('safe-results');
+  safe.slice(0, 100).forEach((w, i) => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.style.animationDelay = (i * 10) + 'ms';
+    d.style.borderColor = 'rgba(74,222,128,0.15)';
+    const ms = spawns.find(s => w.toLowerCase().startsWith(s));
+    const hi = ms ? `<span class="highlight">${w.slice(0,ms.length)}</span>${w.slice(ms.length)}` : w;
+    d.innerHTML = `<div class="word-text">${hi}</div><div class="word-meta">${w[0].toUpperCase()}···${w[w.length-1].toUpperCase()} · ${w.length} huruf</div>`;
+    d.onclick = () => window.open('https://kbbi.kemendikdasmen.go.id/entri/' + encodeURIComponent(w), '_blank');
+    grid.appendChild(d);
+  });
+}
+
+function copyAll() {
+  if (!currentFound.length) return;
+  navigator.clipboard.writeText(currentFound.join('\n')).then(() => {
+    const btn = document.getElementById('copyAllBtn');
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Tersalin!`;
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Salin Semua`;
+    }, 2000);
+  });
+}
+
+attachInputListeners();
+</script>
+</body>
+</html>
